@@ -11,7 +11,7 @@ Run `python3 scripts/repo_status.py` for page counts. The Radeon 780M has the fu
 1. **Source pages contain verbatim excerpts and locators only.** Never write a model-authored summary, paraphrase or interpretation into a page under `sources/`. Interpretation belongs in `wiki/`, with a citation back to the source page.
 2. **Every number is traceable.** A number may appear in the wiki only if a source page backs it and you can give the exact locator (file and line, table row, log line, section). A number with no locator is not written. Do not round, extrapolate or carry a number over to another device, driver or shape.
 3. **Every measurement carries device, driver and version, and date.** The device is one exact device node from `data/architectures.yaml`; the driver string names the driver and its version; the date is an ISO date. A measurement missing any of the three is not recorded.
-4. **Confidentiality: this repository may become public.** Never write internal codenames, device serial numbers or internal hostnames into any file, including raw data files, excerpts, paths and locators. Scrub them before a file enters the repository. A vendor node that is reserved and empty in the architecture tree stays empty until it is explicitly opened.
+4. **Confidentiality: this repository is public.** Never write internal codenames, device serial numbers or internal hostnames into any file, including raw data files, excerpts, paths and locators. Scrub them before a file enters the repository. A vendor node that is reserved and empty in the architecture tree stays empty until it is explicitly opened.
 
 Further rules:
 
