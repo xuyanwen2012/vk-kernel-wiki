@@ -7,6 +7,11 @@ allowed-tools: "Bash Read Grep Glob"
 
 # vk-kernel-wiki: Vulkan Compute-Shader Kernel Optimization Wiki
 
+**Designing a kernel for the Radeon 780M? Read `chips/radeon-780m.md` first.** It is one
+short page that links to `lessons/` (one design decision each, with failed attempts) and
+`traps/` (mistakes that pass tests). Use the rest of this wiki only to check evidence or for
+other GPUs. When these pages and an older page under `wiki/` disagree, follow the newer date.
+
 Query a structured, cross-referenced knowledge base about optimizing Vulkan GLSL compute-shader kernels for ML inference across GPU vendors. Run `python3 scripts/repo_status.py` for current corpus counts.
 
 **Measured scope is narrow.** Most pages are verbatim excerpts of upstream pull requests, documents and blogs; only a few devices have first-party measurements, and only some of those have kernel and hardware pages. Check coverage before answering: `python3 scripts/repo_status.py` prints corpus counts and measurement pages per device, and `queries/by-device.md` lists each device's measurement pages with driver and date. Each number holds only for the device, driver version and date on its page.

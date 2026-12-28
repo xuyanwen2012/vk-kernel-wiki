@@ -2125,5 +2125,69 @@ class CrossArchitectureWarningTest(RankingRoots):
         self.assertEqual(self.warning_lines(), [])
 
 
+
+class ShortPageTest(unittest.TestCase):
+    """scripts/check_pages.py on chips/, lessons/ and traps/."""
+
+    PAGE = """---
+title: A page
+gpus: [radeon-780m]
+tested: ["RADV Mesa 25.2.7"]
+date: 2026-12-28
+status: current
+recheck: Time it again.
+sources:
+  - data/tags.yaml
+---
+
+# A page
+"""
+
+    def check(self, page, *args):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "data").mkdir()
+            for name in ("tags.yaml", "architectures.yaml"):
+                shutil.copy(REPO_ROOT / "data" / name, root / "data" / name)
+            (root / "lessons").mkdir()
+            (root / "lessons" / "a.md").write_text(page, encoding="utf-8")
+            return run_script("check_pages.py", *args, root=root)
+
+    def test_pages_of_this_repository(self):
+        result = run_script("check_pages.py")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_good_page(self):
+        self.assertEqual(self.check(self.PAGE).returncode, 0)
+
+    def test_errors(self):
+        cases = {
+            "missing field: recheck": ("recheck: Time it again.\n", ""),
+            "unknown GPU: radeon-1": ("[radeon-780m]", "[radeon-1]"),
+            "status must be": ("status: current", "status: fine"),
+            "date must look like": ("2026-12-28", "yesterday"),
+            "source does not exist": ("data/tags.yaml", "data/none.yaml"),
+            "source must name a commit": ("data/tags.yaml", "https://github.com/a/b/blob/main/c.md"),
+            "link does not exist": ("# A page", "# A page\n\n[b](b.md)"),
+            "at most 150": ("# A page", "# A page\n" + "x\n" * 150),
+            "no header": ("---\ntitle", "title"),
+        }
+        for message, (old, new) in cases.items():
+            with self.subTest(message):
+                result = self.check(self.PAGE.replace(old, new, 1))
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(message, result.stderr)
+
+    def test_pages_to_recheck(self):
+        def listed(page, driver="RADV Mesa 26.3.3"):
+            return self.check(page, "--gpu", "radeon-780m", "--driver", driver).stdout
+
+        self.assertIn("not tested on this driver", listed(self.PAGE))
+        self.assertEqual(listed(self.PAGE, "RADV Mesa 25.2.7"), "")
+        marked = self.PAGE.replace("status: current", "status: recheck")
+        self.assertIn("marked for a recheck", listed(marked, "RADV Mesa 25.2.7"))
+        self.assertEqual(listed(self.PAGE.replace("status: current", "status: rule")), "")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
