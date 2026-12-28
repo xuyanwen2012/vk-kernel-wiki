@@ -15,7 +15,8 @@ sources:
 # How much work to put between two barriers
 
 **The matrix multiplies of one step must last at least as long as staging the operands of
-the next. On GeForce Ada give an int8 kernel twice the K per step of an fp16 kernel.**
+the next. On GeForce Ada, start the 8da4w (int8) kernel at 64 of K per step, not 32. The best
+4w (fp16) tiles use 16.**
 
 A kernel stages a slice of K in shared memory, waits at a barrier, multiplies, and repeats.
 
