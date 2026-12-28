@@ -157,9 +157,6 @@ vk-kernel-wiki/
 │   ├── docs/                   # Documents that a page cites
 │   └── blogs/                  # Empty
 │
-├── chips/                      # One page per GPU: start here
-├── lessons/                    # One design decision per page
-├── traps/                      # Mistakes that pass tests
 ├── wiki/                       # One page that points to traps/
 │
 ├── queries/                    # Layer 3: generated indices

@@ -9,7 +9,7 @@ Field definitions are in `references/schema.md`; the machine-readable schema is 
 1. **Source pages hold verbatim excerpts and locators only.** No model-written summary, paraphrase or conclusion goes into a file under `sources/`.
 2. **Every number needs an exact locator.** If you cannot point at the file and line (or table row, or log line) a number came from, do not write the number.
 3. **Every measurement carries device, driver and version, and date.**
-4. **This repository may become public.** Remove internal codenames, device serial numbers and internal hostnames from raw files, excerpts, paths and locators before they enter the repository. If a raw file cannot be scrubbed without altering the measured values, do not add it.
+4. **This repository is public.** Remove internal codenames, device serial numbers and internal hostnames from raw files, excerpts, paths and locators before they enter the repository. If a raw file cannot be scrubbed without altering the measured values, do not add it.
 5. Use canonical vocabulary terms (`data/tags.yaml`) and architecture node names (`data/architectures.yaml`), not aliases.
 
 ## Step 1: Check the vocabulary and the device node
