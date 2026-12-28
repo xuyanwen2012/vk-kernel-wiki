@@ -17,6 +17,7 @@ import re
 import sys
 from pathlib import Path
 
+import arch_policy
 from _wiki_root import resolve_wiki_root
 from _yaml_compat import yaml
 
@@ -36,21 +37,6 @@ def read(path: Path) -> tuple[dict, str]:
     if not isinstance(header, dict):
         raise ValueError("the header is not a list of fields")
     return header, parts[2]
-
-
-def device_names(tree: object) -> set[str]:
-    """Every node name in data/architectures.yaml, whatever its level."""
-    names: set[str] = set()
-    if isinstance(tree, dict):
-        for key, value in tree.items():
-            names.add(str(key))
-            names |= device_names(value)
-    elif isinstance(tree, list):
-        for item in tree:
-            names |= device_names(item)
-    elif isinstance(tree, str):
-        names.add(tree)
-    return names
 
 
 def errors(path: Path, root: Path, gpus: set[str]) -> list[str]:
@@ -97,8 +83,7 @@ def main() -> int:
 
     root = resolve_wiki_root()
     pages = sorted(page for name in DIRS for page in (root / name).glob("*.md"))
-    tree = yaml.safe_load((root / "data" / "architectures.yaml").read_text(encoding="utf-8"))
-    gpus = device_names(tree)
+    gpus = set(arch_policy.devices(root))
 
     failed = 0
     for page in pages:

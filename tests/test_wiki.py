@@ -2164,6 +2164,8 @@ sources:
         cases = {
             "missing field: recheck": ("recheck: Time it again.\n", ""),
             "unknown GPU: radeon-1": ("[radeon-780m]", "[radeon-1]"),
+            "unknown GPU: kind": ("[radeon-780m]", "[kind]"),
+            "unknown GPU: amd": ("[radeon-780m]", "[amd]"),
             "status must be": ("status: current", "status: fine"),
             "date must look like": ("2026-12-28", "yesterday"),
             "source does not exist": ("data/tags.yaml", "data/none.yaml"),
