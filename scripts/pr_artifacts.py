@@ -3,7 +3,7 @@
 An artifact bundle is the directory `artifacts/prs/<slug>/PR-<number>/`:
 
     shaders.patch     the shader-file patches of the pull request
-                      (driver.patch for a ledger with `scope_mode: driver`)
+                      (driver.patch for Mesa)
     PROVENANCE.yaml   where each patch came from and its sha256
 
 The patch file is a unified diff. Its hunks are the verbatim patch text the

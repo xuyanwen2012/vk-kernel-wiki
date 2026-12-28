@@ -14,7 +14,7 @@ other GPUs. When these pages and an older page under `wiki/` disagree, follow th
 
 Query a structured, cross-referenced knowledge base about optimizing Vulkan GLSL compute-shader kernels for ML inference across GPU vendors. Run `python3 scripts/repo_status.py` for current corpus counts.
 
-**Measured scope is narrow.** Most pages are verbatim excerpts of upstream pull requests, documents and blogs; only a few devices have first-party measurements, and only some of those have kernel and hardware pages. Check coverage before answering: `python3 scripts/repo_status.py` prints corpus counts and measurement pages per device, and `queries/by-device.md` lists each device's measurement pages with driver and date. Each number holds only for the device, driver version and date on its page.
+**Measured scope is narrow.** Only a few devices have first-party measurements, and only some of those have kernel and hardware pages. Check coverage before answering: `python3 scripts/repo_status.py` prints corpus counts and measurement pages per device, and `queries/by-device.md` lists each device's measurement pages with driver and date. Each number holds only for the device, driver version and date on its page.
 
 ## When To Use This Skill
 
@@ -100,7 +100,6 @@ A table with no matching page holds a single `_None_` row. The generated files a
 
 ### Path 5: Primer, schema, examples
 
-- `references/primer.md`: topic map organised by the controlled vocabulary and the architecture tree. Read this first when the question is broad.
 - `references/schema.md`: condensed frontmatter schema, confidence rule, reproducibility levels.
 - `references/examples.md`: worked query patterns (question to command sequence).
 - `references/authoring.md`: how to add a measurement source page and a wiki page that cites it.
@@ -123,7 +122,7 @@ For live counts run `python3 scripts/repo_status.py`; for what exists per device
 - **Measurement pages** (`sources/measurements/`, `--type measurement`): first-party results, each tagged with one device node and recording the driver name and version and the measurement date. A `raw_data` entry with `repo` and `commit` points at a file in another public repository at that commit.
 - **Wiki pages** (`wiki/`): hardware, technique, pattern, kernel, language and migration pages written from the source pages they list in `sources`. Check each page's `architectures` before applying it to a device.
 - **Pull-request pages** (`sources/prs/<repo>/`, `--type pr`): the start of the upstream description and the changed paths. When `artifact_dir` is set, the upstream patch is at `<artifact_dir>/shaders.patch` (`driver.patch` for Mesa); search patches with `python3 scripts/grep_wiki.py "<regex>" --only artifacts`. Tags are derived mechanically from the title and file names, and an architecture node is set only where `architecture_evidence` records why. Treat a statement in an excerpt as source-reported by its author, for the hardware that author names.
-- **Document and blog pages** (`sources/docs/`, `sources/blogs/`): verbatim excerpts with locators. Only `source_category: official-doc` counts as official-doc evidence for `verified`.
+- **Document pages** (`sources/docs/`): verbatim excerpts with locators. Only `source_category: official-doc` counts as official-doc evidence for `verified`.
 - **Reference kernels** (`artifacts/kernels/<bundle>/`): complete upstream files pinned to a commit, with `PROVENANCE.yaml`. Read these when you need a whole shader rather than a patch.
 - **Driver applicability.** A driver merge request describes the driver at whatever release it landed in. Before applying one to a measurement, check its date against the measured driver version. Claims known to depend on the driver version are listed in `data/version-claims.yaml`; say so when you report one of those numbers for a newer driver.
 - **Vocabulary and architecture tree**: `data/tags.yaml`, `data/aliases.yaml`, `data/architectures.yaml` (vendor, generation, device). Schemas: `data/schemas.yaml`.
