@@ -23,7 +23,7 @@ Further rules:
 
 ## Short pages: `chips/`, `lessons/`, `traps/`
 
-The wiki is moving to these pages, starting with the Radeon 780M. They have their own rules:
+Write new knowledge here, not under `wiki/`. These pages have their own rules:
 
 - `chips/<gpu>.md` is what an agent reads first. `lessons/` holds one design decision per page,
   including attempts that failed. `traps/` holds mistakes that pass tests.
@@ -60,6 +60,9 @@ Raw evidence. Each file has YAML frontmatter with a unique `id`. Bodies hold ver
 - `sources/blogs/`: benchmark blogs and community notes.
 
 ### Layer 2: Wiki (`wiki/`)
+
+Only one page is left here, and it points to `traps/`. Do not add pages; the types below stay
+because the scripts and tests still know them.
 
 Synthesized knowledge pages, cross-referenced by `id`, each citing source pages.
 

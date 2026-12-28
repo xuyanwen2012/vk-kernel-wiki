@@ -28,10 +28,11 @@ export VK_KERNEL_WIKI_ROOT=/path/to/another/root
 - Page schemas for six wiki page types and four source page types, including first-party measurement pages ([`data/schemas.yaml`](data/schemas.yaml)).
 - A controlled vocabulary ([`data/tags.yaml`](data/tags.yaml)) and alias map ([`data/aliases.yaml`](data/aliases.yaml)).
 - A data-driven architecture tree of vendors, generations and devices ([`data/architectures.yaml`](data/architectures.yaml)).
-- A version-claim registry ([`data/version-claims.yaml`](data/version-claims.yaml)) with one claim: the 780M pages were measured on RADV Mesa 25.2.7, and 23 later cooperative-matrix merge requests are not in that release ([`data/release-membership.yaml`](data/release-membership.yaml)).
+- A version-claim registry ([`data/version-claims.yaml`](data/version-claims.yaml)), empty at present. [`data/release-membership.yaml`](data/release-membership.yaml) records which Mesa changes are in release 25.2.7.
 - Ten reference bundles of complete upstream kernel files pinned to a commit ([`artifacts/kernels/`](artifacts/README.md)): llama.cpp matmul and flash attention shaders, ncnn cooperative-matrix shaders, Mesa's RADV cooperative-matrix lowering, MNN's cooperative-matrix Conv1x1, low-bit GEMV / GEMM and attention shaders with its optimization notes, NVIDIA's cooperative-matrix benchmark, and Qualcomm's Adreno cooperative-matrix sample.
 - Query, validation and index-generation scripts.
-- 28 first-party knowledge pages: 12 measurement source pages (6 for the AMD Radeon 780M on RADV Mesa 25.2.7; 1 fused-attention page each for the Radeon RX 7600, Radeon RX 7900 XTX, Arc B580, Arc Pro B70, RTX 4070 Ti SUPER and Jetson Orin Nano) and 16 wiki pages (2 hardware, 6 technique, 4 pattern, 3 kernel, 1 migration). Hardware and kernel pages exist only for the 780M. See [`index.md`](index.md).
+- Short pages for designing a kernel: one per GPU in `chips/`, one per decision in `lessons/`, one per mistake in `traps/`.
+- 12 first-party measurement source pages (6 for the AMD Radeon 780M on RADV Mesa 25.2.7; 1 fused-attention page each for the Radeon RX 7600, Radeon RX 7900 XTX, Arc B580, Arc Pro B70, RTX 4070 Ti SUPER and Jetson Orin Nano). See [`index.md`](index.md).
 - The upstream pull requests that a page cites, with their patches saved under `artifacts/`. See [`queries/by-repo.md`](queries/by-repo.md).
 - The specification and vendor documents that a page cites, as verbatim excerpts with locators.
 
@@ -156,13 +157,10 @@ vk-kernel-wiki/
 │   ├── docs/                   # Documents that a page cites
 │   └── blogs/                  # Empty
 │
-├── wiki/                       # Layer 2: synthesized knowledge
-│   ├── hardware/               # 2 pages
-│   ├── techniques/             # 6 pages
-│   ├── patterns/               # 4 pages
-│   ├── kernels/                # 3 pages
-│   ├── languages/              # 1 page
-│   └── migration/              # 1 page
+├── chips/                      # One page per GPU: start here
+├── lessons/                    # One design decision per page
+├── traps/                      # Mistakes that pass tests
+├── wiki/                       # One page that points to traps/
 │
 ├── queries/                    # Layer 3: generated indices
 ├── tests/                      # Tests and synthetic fixtures

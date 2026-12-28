@@ -203,8 +203,7 @@ class RealRepoTest(TempRoots):
     def test_page_directories_survive_a_clone(self):
         # git does not track empty directories, so each one holds a .gitkeep.
         for rel in (
-            "wiki/hardware", "wiki/techniques", "wiki/patterns", "wiki/kernels",
-            "wiki/languages", "wiki/migration",
+            "wiki/patterns",
             "sources/prs", "sources/docs", "sources/blogs", "sources/measurements",
         ):
             directory = REPO_ROOT / rel
@@ -1677,9 +1676,9 @@ class AliasRankingTest(RankingRoots):
     def test_real_repo_vendor_unit_names_find_their_pages(self):
         for query, page in (
             ("WMMA", "sources/prs/mesa/PR-36328.md"),
-            ("DPAS", "wiki/hardware/cooperative-matrix-rdna3.md"),
-            ("XMX", "wiki/hardware/cooperative-matrix-rdna3.md"),
-            ("matrix cores", "wiki/hardware/cooperative-matrix-rdna3.md"),
+            ("DPAS", "sources/docs/vk-spec-spirvenv-cooperative-matrix-subgroups.md"),
+            ("XMX", "sources/docs/vk-spec-spirvenv-cooperative-matrix-subgroups.md"),
+            ("matrix cores", "sources/docs/vk-spec-spirvenv-cooperative-matrix-subgroups.md"),
         ):
             with self.subTest(query=query):
                 proc = run_script("query.py", query, "--paths-only", "--limit", "2")
@@ -1687,7 +1686,7 @@ class AliasRankingTest(RankingRoots):
                 self.assertIn(page, proc.stdout.split())
         # The generic pages are still returned, after the specific one.
         proc = run_script("query.py", "WMMA", "--paths-only", "--limit", "10000")
-        self.assertIn("wiki/hardware/cooperative-matrix-rdna3.md", proc.stdout.split())
+        self.assertIn("sources/docs/vk-spec-spirvenv-cooperative-matrix-subgroups.md", proc.stdout.split())
 
 
 class CrossArchitectureWarningTest(RankingRoots):

@@ -51,66 +51,15 @@ The tree in [data/architectures.yaml](data/architectures.yaml) is the single sou
   - `bifrost`: generation without a device node
 - `samsung`: reserved, no devices
 
-28 nodes: 6 vendors, 10 generations, 12 devices. Seven device nodes have a measurement page: `radeon-780m` (6) and `rx-7600`, `rx-7900-xtx`, `arc-b580`, `arc-pro-b70`, `rtx-4070-ti-super`, `jetson-orin` (1 each, the fused-attention campaign result). The hardware and kernel pages and 8 of the technique and pattern pages are tagged `radeon-780m` only; `technique-fused-attention-kernel` is tagged with all seven measured devices and `pattern-invalid-usage-that-passes-tests` with six of them (not `arc-pro-b70`); `migration-rdna3-to-xe2` names generations in `from_arch` / `to_arch` and has no `architectures` field, so `--architecture` does not return it (use `--type migration`); the language page is tagged `rdna3`. Every other node has document, blog or pull-request pages at most (two device nodes have none: `adreno-840`, `mali-g1`); the per-node list is [queries/by-architecture.md](queries/by-architecture.md).
+28 nodes: 6 vendors, 10 generations, 12 devices. Seven device nodes have a measurement page: `radeon-780m` (6) and `rx-7600`, `rx-7900-xtx`, `arc-b580`, `arc-pro-b70`, `rtx-4070-ti-super`, `jetson-orin` (1 each, the fused-attention campaign result). Every other node has document, blog or pull-request pages at most (two device nodes have none: `adreno-840`, `mali-g1`); the per-node list is [queries/by-architecture.md](queries/by-architecture.md).
 
-## Hardware Features
+## Short pages
 
-Directory: `wiki/hardware/`.
+- `chips/`: one page per GPU. Start here.
+- `lessons/`: one design decision per page, including attempts that failed.
+- `traps/`: mistakes that pass tests.
 
-| Page | Path | Confidence |
-|---|---|---|
-| `hw-radeon-780m` | [wiki/hardware/radeon-780m.md](wiki/hardware/radeon-780m.md) | verified |
-| `hw-cooperative-matrix-rdna3` | [wiki/hardware/cooperative-matrix-rdna3.md](wiki/hardware/cooperative-matrix-rdna3.md) | source-reported |
-
-`hw-cooperative-matrix-rdna3` is named after the generation, but its evidence and its architecture tag are the Radeon 780M only.
-
-## Optimization Techniques
-
-Directory: `wiki/techniques/`. The first five pages are `source-reported` and for the Radeon 780M only: no source page holds an A/B measurement that isolates the technique. `technique-fused-attention-kernel` is `verified`: its evidence is the seven fused-attention measurement pages, each comparing the fused kernel with its three-kernel parent on one device.
-
-| Page | Path |
-|---|---|
-| `technique-fp32-accumulation` | [wiki/techniques/fp32-accumulation.md](wiki/techniques/fp32-accumulation.md) |
-| `technique-drain-in-a-staging` | [wiki/techniques/drain-in-a-staging.md](wiki/techniques/drain-in-a-staging.md) |
-| `technique-workgroup-tile-sizing` | [wiki/techniques/workgroup-tile-sizing.md](wiki/techniques/workgroup-tile-sizing.md) |
-| `technique-causal-truncation` | [wiki/techniques/causal-truncation.md](wiki/techniques/causal-truncation.md) |
-| `technique-full-a-map` | [wiki/techniques/full-a-map.md](wiki/techniques/full-a-map.md) |
-| `technique-fused-attention-kernel` | [wiki/techniques/fused-attention-kernel.md](wiki/techniques/fused-attention-kernel.md) |
-
-## Kernel Case Studies
-
-Directory: `wiki/kernels/`. Every performance claim is for `radeon-780m` on RADV Mesa 25.2.7.
-
-| Page | Path | Confidence | Performance claims | Claim sources and dates |
-|---|---|---|---|---|
-| `kernel-linear-4w-780m` | [wiki/kernels/linear-4w-780m.md](wiki/kernels/linear-4w-780m.md) | verified | 93 | `meas-780m-4w-bootstrap` (2026-09-27), `meas-780m-e2e-prefill` (2026-09-28) |
-| `kernel-linear-8da4w-780m` | [wiki/kernels/linear-8da4w-780m.md](wiki/kernels/linear-8da4w-780m.md) | verified | 88 | `meas-780m-8da4w-port` (2026-09-27), `meas-780m-sdpa-port` (2026-09-27), `meas-780m-e2e-prefill` (2026-09-28) |
-| `kernel-sdpa-prefill-780m` | [wiki/kernels/sdpa-prefill-780m.md](wiki/kernels/sdpa-prefill-780m.md) | source-reported | 84 | `meas-780m-sdpa-port` (2026-09-27), `meas-780m-e2e-prefill` (2026-09-28) |
-
-## Problem Diagnosis Patterns
-
-Directory: `wiki/patterns/`.
-
-| Page | Path | Confidence |
-|---|---|---|
-| `pattern-unaligned-m-fallback` | [wiki/patterns/unaligned-m-fallback.md](wiki/patterns/unaligned-m-fallback.md) | source-reported |
-| `pattern-sdpa-release-gap` | [wiki/patterns/sdpa-release-gap.md](wiki/patterns/sdpa-release-gap.md) | source-reported |
-| `pattern-coopmat-name-check-false-failure` | [wiki/patterns/coopmat-name-check-false-failure.md](wiki/patterns/coopmat-name-check-false-failure.md) | source-reported |
-| `pattern-invalid-usage-that-passes-tests` | [wiki/patterns/invalid-usage-that-passes-tests.md](wiki/patterns/invalid-usage-that-passes-tests.md) | verified |
-
-## Language Guides
-
-- [lang-glsl-cooperative-matrix](wiki/languages/glsl-cooperative-matrix.md): what GL_KHR_cooperative_matrix specifies, and one upstream int8 cooperative-matrix shader quoted from a pinned file
-
-## Migration Notes
-
-Directory: `wiki/migration/`.
-
-| Page | Path | From | To | Confidence |
-|---|---|---|---|---|
-| `migration-rdna3-to-xe2` | [wiki/migration/rdna3-to-xe2.md](wiki/migration/rdna3-to-xe2.md) | `rdna3` | `xe2` | verified |
-
-`migration-rdna3-to-xe2` covers one kernel, the fused attention kernel, ported to the Arc B580 and confirmed on the Arc Pro B70 (ANV Mesa 26.2.3); the linear kernels are not covered.
+`wiki/` holds one page, [invalid-usage-that-passes-tests](wiki/patterns/invalid-usage-that-passes-tests.md), which points to `traps/`. The other older pages are at the tag `v1`.
 
 ## Sources
 

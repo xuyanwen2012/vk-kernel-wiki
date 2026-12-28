@@ -11,8 +11,8 @@ allowed-tools: "Bash Read Grep Glob"
 `chips/arc-xe2.md` (Arc B580, Arc Pro B70), `chips/rtx-4070-ti-super.md` or
 `chips/jetson-orin.md`. Each is short and
 links to `lessons/` (one design decision each, with failed attempts) and `traps/` (mistakes
-that pass tests). Use the rest of this wiki only to check evidence or for other GPUs. When
-these pages and an older page under `wiki/` disagree, follow these pages.
+that pass tests). Use the rest of this repository only to check evidence. `query.py` does not
+search these pages; use `grep -rn "<word>" chips lessons traps`.
 
 Query a structured, cross-referenced knowledge base about optimizing Vulkan GLSL compute-shader kernels for ML inference across GPU vendors. Run `python3 scripts/repo_status.py` for current corpus counts.
 
@@ -69,7 +69,7 @@ python3 scripts/get_page.py <page-id>
 python3 scripts/get_page.py <page-id> --follow-sources
 python3 scripts/get_page.py <page-id> --body-only
 python3 scripts/get_page.py <page-id> --frontmatter-only
-python3 scripts/get_page.py wiki/kernels/<file>.md
+python3 scripts/get_page.py sources/measurements/<file>.md
 ```
 
 Exits with code 1 and an error on stderr when the page does not exist. `--follow-sources` appends a 500-character excerpt of each page listed in `sources`.
@@ -110,7 +110,7 @@ A table with no matching page holds a single `_None_` row. The generated files a
 
 When answering from this knowledge base:
 
-1. **Cite specific pages** by id and path (`<page-id>`, `wiki/kernels/<file>.md`).
+1. **Cite specific pages** by path (`lessons/<file>.md`) or id (`<page-id>`).
 2. **Follow `sources`** to trace each claim back to a measurement, PR, doc or blog source page. Source page bodies hold verbatim excerpts and locators; quote them rather than paraphrasing them into something stronger. A measurement page's `raw_data` entry either names a file in this repository (`locator` only) or a file in another git repository (`repo`, `commit` and a `locator` relative to that repository's root); in the second case the raw file is read from that repository at that commit, not from this one.
 3. **Respect confidence levels**: `verified` > `source-reported` > `inferred` > `experimental`. Say so when a claim is `inferred` or `experimental`.
 4. **Report performance claims with all required fields**: `gpu`, `driver` (name and version), `dtype`, `shape`, `metric`, `value`, `measured_at`, `source_id`, `source_locator`. Never drop the driver or the date: a number is only meaningful for that device, that driver version and that day. Include `baseline` when the claim has one.
@@ -122,7 +122,7 @@ When answering from this knowledge base:
 For live counts run `python3 scripts/repo_status.py`; for what exists per device, repository, technique or problem, read the generated files under `queries/`.
 
 - **Measurement pages** (`sources/measurements/`, `--type measurement`): first-party results, each tagged with one device node and recording the driver name and version and the measurement date. A `raw_data` entry with `repo` and `commit` points at a file in another public repository at that commit.
-- **Wiki pages** (`wiki/`): hardware, technique, pattern, kernel, language and migration pages written from the source pages they list in `sources`. Check each page's `architectures` before applying it to a device.
+- **Short pages** (`chips/`, `lessons/`, `traps/`): the advice, written from the sources in each header. Check `gpus` and `tested` before applying one to a device. `wiki/` holds only a pointer to `traps/`.
 - **Pull-request pages** (`sources/prs/<repo>/`, `--type pr`): the start of the upstream description and the changed paths. When `artifact_dir` is set, the upstream patch is at `<artifact_dir>/shaders.patch` (`driver.patch` for Mesa); search patches with `python3 scripts/grep_wiki.py "<regex>" --only artifacts`. Tags are derived mechanically from the title and file names, and an architecture node is set only where `architecture_evidence` records why. Treat a statement in an excerpt as source-reported by its author, for the hardware that author names.
 - **Document pages** (`sources/docs/`): verbatim excerpts with locators. Only `source_category: official-doc` counts as official-doc evidence for `verified`.
 - **Reference kernels** (`artifacts/kernels/<bundle>/`): complete upstream files pinned to a commit, with `PROVENANCE.yaml`. Read these when you need a whole shader rather than a patch.

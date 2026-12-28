@@ -2,7 +2,7 @@
 
 Patterns for turning a user question into a command sequence. All commands run from the repository root and are valid against the current scripts.
 
-The corpus currently holds pages for one device only, the Radeon 780M (`radeon-780m`). A command below that filters on another device or on a page type with no pages prints `No matching pages.` Placeholders in angle brackets (`<page-id>`) stand for ids that the previous command returns; `index.md` lists the page ids that exist.
+These commands search `sources/` and the one page left in `wiki/`. For advice, read `chips/`, `lessons/` and `traps/`. A command below that filters on another device or on a page type with no pages prints `No matching pages.` Placeholders in angle brackets (`<page-id>`) stand for ids that the previous command returns; `index.md` lists the page ids that exist.
 
 ---
 
