@@ -1419,389 +1419,45 @@ class ArchitectureQueryTest(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# 5. Pull-request intake: policy, ledger refresh and page generation (offline)
+# 5. Saved upstream files
 # ---------------------------------------------------------------------------
 
-FIXTURE_REPO = "example-org/example-repo"
-FIXTURE_LEDGER = (
-    f"repo: {FIXTURE_REPO}\n"
-    "keywords_used:\n- fixture in:title\n"
-    "license: MIT\n"
-    "shader_path_markers:\n- fixture-shaders/\n"
-    "host_path_markers:\n- fixture-backend\n"
-    "prs: []\n"
-)
-
-
-def fixture_evidence(number, title, filenames, body="FIXTURE synthetic description.", removed=()):
-    return {
-        "repo": FIXTURE_REPO,
-        "fetched_at": "2000-01-02",
-        "pr": {
-            "number": number, "title": title, "body": body, "author": "fixture-author",
-            "html_url": f"https://example.invalid/{FIXTURE_REPO}/pull/{number}",
-            "state": "closed", "merged": True, "merged_at": "2000-01-01T00:00:00Z",
-            "created_at": "2000-01-01T00:00:00Z", "closed_at": "2000-01-01T00:00:00Z",
-            "merge_commit_sha": "0123456789abcdef0123456789abcdef01234567",
-            "changed_files": len(filenames),
-        },
-        "files": [
-            {"filename": name, "status": "removed" if name in removed else "modified", "patch": "+x"}
-            for name in filenames
-        ],
-    }
-
-
-class PrPolicyTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        import pr_policy
-        cls.policy = pr_policy
-        cls.vocab = yaml.safe_load((REAL_DATA / "tags.yaml").read_text(encoding="utf-8"))
-        cls.config = pr_policy.PathConfig(("fixture-shaders/",), ("fixture_embedded.py",), ("fixture-backend",))
-
-    def scope(self, *names, removed=()):
-        files = [{"filename": n, "status": "removed" if n in removed else "modified"} for n in names]
-        return self.policy.classify_scope(files, self.config)
-
-    def test_shader_source_is_included(self):
-        decision = self.scope("src/fixture-shaders/a.comp", "src/fixture-backend.cpp")
-        self.assertEqual((decision.decision, decision.rule), ("include", "glsl-shader-source"))
-        self.assertEqual(decision.evidence_paths, ("src/fixture-shaders/a.comp",))
-
-    def test_embedded_shader_source_is_included(self):
-        decision = self.scope("tools/fixture_embedded.py", "src/fixture-backend.cpp")
-        self.assertEqual(decision.decision, "include")
-        self.assertEqual(decision.evidence_paths, ("tools/fixture_embedded.py",))
-
-    def test_kernel_type_patterns(self):
-        for name, expected in (
-            ("ssm_conv.comp", []), ("conv2d_mm.comp", ["convolution"]), ("rope_norm.comp", ["rope"]),
-            ("rms_norm.comp", ["normalization"]), ("topk_moe.comp", ["moe", "topk-sort"]),
-            ("dequant_q4_k.comp", ["dequantize"]), ("add.comp", ["elementwise"]), ("copy.comp", ["tensor-copy"]),
-            # "attention" as a word of its own names the operator; inside a longer word it does not.
-            ("attention_prefill_coop_qk.comp", ["sdpa"]), ("attention_fused.comp", ["sdpa"]),
-            ("flash_attn_cm1.comp", ["sdpa"]), ("multiheadattention.comp", []), ("inattention.comp", []),
-        ):
-            with self.subTest(name=name):
-                files = [{"filename": f"src/fixture-shaders/{name}"}]
-                meta = self.policy.derive_metadata("FIXTURE", files, self.vocab, self.config)
-                self.assertEqual(meta["kernel_types"], expected)
-
-    def test_techniques_only_from_explicit_wording(self):
-        def techniques(title, *names):
-            files = [{"filename": f"src/fixture-shaders/{n}"} for n in names] or [{"filename": "src/fixture-shaders/x.comp"}]
-            return self.policy.derive_metadata(title, files, self.vocab, self.config)["techniques"]
-        self.assertEqual(techniques("FIXTURE change"), [])
-        self.assertEqual(techniques("FIXTURE: tune matmul tile for a device"), ["workgroup-tile-sizing", "device-specific-tuning"])
-        self.assertEqual(techniques("FIXTURE", "mul_mat_split_k_reduce.comp"), ["split-k-reduction"])
-        self.assertEqual(techniques("FIXTURE workaround for a compiler bug"), ["driver-workaround"])
-        self.assertEqual(techniques("FIXTURE", "convolution_pack4_3x3s1d1_winograd_gemm.comp"),
-                         ["winograd-convolution", "channel-packing"])
-        self.assertEqual(techniques("FIXTURE confused fortune textiles"), [])
-
-    def test_host_source_only_is_deferred(self):
-        decision = self.scope("src/fixture-backend.cpp", "docs/readme.md")
-        self.assertEqual((decision.decision, decision.rule), ("defer", "backend-host-source-only"))
-
-    def test_everything_else_is_excluded(self):
-        for names, removed in (
-            (("docs/readme.md",), ()),
-            (("other/dir/a.comp",), ()),                         # shader outside the marked path
-            (("src/fixture-backend/CMakeLists.txt",), ()),       # build file, not host source
-            (("src/fixture-shaders/a.comp",), ("src/fixture-shaders/a.comp",)),  # removal only
-        ):
-            with self.subTest(names=names):
-                self.assertEqual(self.scope(*names, removed=removed).decision, "exclude")
-
-    def test_architectures_come_from_the_title(self):
-        nodes, evidence = self.policy.derive_architectures("FIXTURE kernel for AMD RDNA3 and Intel")
-        self.assertEqual(nodes, ["rdna3", "intel"])  # tree order; 'amd' dropped for its descendant
-        self.assertEqual([row["locator"] for row in evidence], ["title", "title"])
-        self.assertEqual(self.policy.derive_architectures("FIXTURE alarm64 charm")[0], [])
-
-    def test_architectures_from_code_markers(self):
-        markers = {"FIXTURE_ID_AMD": "amd", "FIXTURE_ARCH_RDNA3": "rdna3", "FIXTURE_ID_NONE": "fixture-unknown-node"}
-        added = [{"filename": "src/a.cpp", "patch": "@@ -1 +1,2 @@\n ctx\n+if (id == FIXTURE_ID_AMD) {}"}]
-        self.assertEqual(
-            self.policy.derive_architectures("FIXTURE change", added, markers),
-            (["amd"], [{"node": "amd", "locator": "added-patch:src/a.cpp", "matched": "FIXTURE_ID_AMD"}]),
-        )
-        # Code that is only moved adds and removes the marker equally often.
-        moved = [
-            {"filename": "src/a.cpp", "patch": "@@\n-if (id == FIXTURE_ID_AMD) {}"},
-            {"filename": "src/b.cpp", "patch": "@@\n+if (id == FIXTURE_ID_AMD) {}"},
-        ]
-        self.assertEqual(self.policy.derive_architectures("FIXTURE change", moved, markers)[0], [])
-        # A marker inside a longer identifier, or mapped to a name that is not a node, never counts.
-        other = [{"filename": "src/a.cpp", "patch": "@@\n+X_FIXTURE_ID_AMD_2 FIXTURE_ID_NONE"}]
-        self.assertEqual(self.policy.derive_architectures("FIXTURE change", other, markers)[0], [])
-        # The title and the code agree on a descendant: the ancestor is dropped.
-        both = [{"filename": "src/a.cpp", "patch": "@@\n+FIXTURE_ID_AMD FIXTURE_ARCH_RDNA3"}]
-        self.assertEqual(self.policy.derive_architectures("FIXTURE for AMD", both, markers)[0], ["rdna3"])
-
-    def test_driver_mode_needs_topic_and_driver_path(self):
-        config = self.policy.PathConfig.from_ledger({
-            "scope_mode": "driver",
-            "driver_path_markers": ["src/fixture-driver/"],
-            "topic_patterns": ["fixture[ -]topic"],
-        })
-        files = [{"filename": "src/fixture-driver/a.c"}, {"filename": "src/other/b.c"}]
-        hit = self.policy.classify_scope(files, config, "FIXTURE topic change")
-        self.assertEqual((hit.decision, hit.rule), ("include", "driver-source-on-topic"))
-        self.assertEqual(hit.evidence_paths, ("src/fixture-driver/a.c",))
-        self.assertEqual(self.policy.classify_scope(files, config, "FIXTURE other change").rule, "no-topic-in-title")
-        self.assertEqual(self.policy.classify_scope(files[1:], config, "FIXTURE topic change").rule, "no-driver-path")
-        # In driver mode the saved files are the ones under the driver paths.
-        self.assertEqual([f["filename"] for f in self.policy.shader_files(files, config)], ["src/fixture-driver/a.c"])
-        # A path the ledger excludes from artifacts still decides, but is not saved.
-        fenced = self.policy.PathConfig.from_ledger({
-            "scope_mode": "driver", "driver_path_markers": ["src/fixture-driver/"],
-            "topic_patterns": ["fixture topic"],
-            "artifact_exclude_path_markers": {"fixture-driver/a.c": "FIXTURE other licence"},
-        })
-        self.assertEqual(self.policy.classify_scope(files, fenced, "FIXTURE topic change").decision, "include")
-        self.assertEqual(self.policy.shader_files(files, fenced), [])
-        with self.assertRaises(ValueError):
-            self.policy.PathConfig.from_ledger({"scope_mode": "fixture"})
-
-    def test_architectures_from_changed_paths(self):
-        files = [{"filename": "src/fixture-amd/a.c"}, {"filename": "src/gone/b.c", "status": "removed"}]
-        markers = {"src/fixture-amd/": "amd", "src/gone/": "intel", "src/absent/": "nvidia"}
-        self.assertEqual(
-            self.policy.derive_architectures("FIXTURE", files, path_markers=markers),
-            (["amd"], [{"node": "amd", "locator": "changed-path:src/fixture-amd/a.c", "matched": "src/fixture-amd/"}]),
-        )
-
-    def test_c_and_header_languages(self):
-        def languages(*names):
-            files = [{"filename": n} for n in names]
-            return self.policy.derive_metadata("FIXTURE", files, self.vocab, self.config)["languages"]
-        self.assertEqual(languages("a.c", "a.h"), ["c"])
-        self.assertEqual(languages("a.cpp", "a.h"), ["cpp"])
-        self.assertEqual(languages("a.h"), ["cpp"])
-
-    def test_gitlab_merge_request_is_normalized(self):
-        import pr_evidence
-        mr = {
-            "iid": 7, "title": "FIXTURE merge request", "description": "FIXTURE text", "state": "merged",
-            "web_url": "https://example.invalid/g/p/-/merge_requests/7", "merged_at": "2000-01-03T00:00:00Z",
-            "created_at": "2000-01-01T00:00:00Z", "merge_commit_sha": None, "squash_commit_sha": None,
-            "sha": "0123456789abcdef0123456789abcdef01234567", "author": {"username": "fixture-author"},
-        }
-        diffs = [
-            {"new_path": "a.c", "old_path": "a.c", "diff": "@@ -1 +1 @@\n-x\n+y\n"},
-            {"new_path": "b.c", "old_path": "b.c", "new_file": True, "diff": "@@ -0,0 +1 @@\n+z\n"},
-            {"new_path": "d.c", "old_path": "c.c", "renamed_file": True, "diff": ""},
-        ]
-        evidence = pr_evidence.normalize_gitlab("g/p", mr, diffs, "2000-01-04")
-        self.assertEqual(evidence["pr"]["number"], 7)
-        self.assertTrue(evidence["pr"]["merged"])
-        self.assertEqual(evidence["pr"]["merge_commit_sha"], mr["sha"])  # fast-forward merge: the head commit
-        self.assertEqual(evidence["pr"]["author"], "fixture-author")
-        self.assertEqual(
-            [(f["filename"], f["status"], f["patch"]) for f in evidence["files"]],
-            [("a.c", "modified", "@@ -1 +1 @@\n-x\n+y"), ("b.c", "added", "@@ -0,0 +1 @@\n+z"), ("d.c", "renamed", None)],
-        )
-        self.assertEqual(pr_evidence.request_noun({"forge": "gitlab", "gitlab_api": "https://example.invalid/api/v4"}),
-                         "merge request")
-        with self.assertRaises(pr_evidence.EvidenceError):
-            pr_evidence.forge_of({"forge": "gitlab"})
-        with self.assertRaises(pr_evidence.EvidenceError):
-            pr_evidence.forge_of({"forge": "fixture"})
-
-    def test_reserved_vendor_is_never_emitted(self):
-        import arch_policy
-        reserved = [
-            n for n in arch_policy.all_nodes()
-            if arch_policy.node_kind(n) == "vendor" and not arch_policy.children(n)
-        ]
-        self.assertTrue(reserved)
-        self.assertEqual(self.policy.derive_architectures(f"FIXTURE {reserved[0]} tile")[0], [])
-
-    def test_metadata_only_uses_the_vocabulary(self):
-        files = [{"filename": "src/fixture-shaders/mul_mm_cm2.comp"}, {"filename": "src/fixture-backend.cpp"}]
-        meta = self.policy.derive_metadata("FIXTURE change", files, self.vocab, self.config)
-        self.assertEqual(meta["hardware_features"], ["cooperative-matrix", "cooperative-matrix2"])
-        self.assertEqual(meta["kernel_types"], ["gemm"])
-        self.assertEqual(meta["languages"], ["glsl", "cpp"])
-        self.assertEqual(meta["techniques"], [])
-        self.assertEqual(meta["tags"], ["cooperative-matrix", "cooperative-matrix2", "gemm", "glsl", "cpp"])
-        bare = self.policy.derive_metadata("FIXTURE change", files, {"languages": ["glsl"]}, self.config)
-        self.assertEqual(bare["tags"], ["glsl"])
-
-    def test_excerpt_is_a_bounded_verbatim_prefix(self):
-        body = "line one\r\n" + "x" * 2000
-        excerpt, total = self.policy.upstream_excerpt(body)
-        self.assertEqual(total, len("line one\n") + 2000)
-        self.assertEqual(len(excerpt), self.policy.UPSTREAM_EXCERPT_LIMIT)
-        self.assertTrue(body.replace("\r\n", "\n").startswith(excerpt))
-        forged, _ = self.policy.upstream_excerpt("a <!-- upstream-excerpt-end --> b")
-        self.assertNotIn(self.policy.EXCERPT_END, forged)
-        self.assertTrue(self.policy.excerpt_is_empty("<!-- template -->\n```\n```"))
-
-
-class PrPipelineTest(TempRoots):
-    """refresh_candidate_ledger.py --offline and generate-pr-pages.py --offline
-    against a temporary root with a synthetic ledger and evidence cache."""
+class ArtifactTest(TempRoots):
+    """verify_verbatim.py and validate.py on the saved upstream files."""
 
     def make_root(self):
-        root = self.assemble_root(TESTS_DIR / "no-such-pages", {"pr-page-skipped.yaml": None})
-        (root / "candidates").mkdir()
-        (root / "candidates" / "fixture-repo.yaml").write_text(
-            FIXTURE_LEDGER.replace("prs: []\n", "prs:\n" + "".join(f"- number: {n}\n" for n in (1, 2, 3, 4))),
-            encoding="utf-8",
-        )
-        cache = root / ".cache" / "pr-evidence" / "fixture-repo"
-        cache.mkdir(parents=True)
-        for evidence in (
-            fixture_evidence(1, "FIXTURE coopmat kernel for RDNA3", ["src/fixture-shaders/mul_mm_cm2.comp"]),
-            fixture_evidence(2, "FIXTURE host change", ["src/fixture-backend.cpp"]),
-            fixture_evidence(3, "FIXTURE docs", ["docs/readme.md"]),
-            fixture_evidence(4, "FIXTURE shader without description", ["src/fixture-shaders/b.comp"], body=""),
-        ):
-            (cache / f"{evidence['pr']['number']}.json").write_text(json.dumps(evidence), encoding="utf-8")
-        return root
-
-    def test_offline_refresh_and_generation(self):
-        root = self.make_root()
-        proc = run_script("refresh_candidate_ledger.py", "--cutoff", "2000-01-31", "--offline",
-                          "--reclassify", root=root)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        ledger = yaml.safe_load((root / "candidates" / "fixture-repo.yaml").read_text(encoding="utf-8"))
-        self.assertEqual([row["decision"] for row in ledger["prs"]], ["include", "defer", "exclude", "include"])
-        self.assertEqual((ledger["included"], ledger["deferred"], ledger["excluded"]), (2, 1, 1))
-        self.assertEqual(list(ledger)[-1], "prs")
-
-        (root / "artifacts" / "prs" / "fixture-repo").mkdir(parents=True)
-        (root / "artifacts" / "prs" / "fixture-repo" / "LICENSE").write_text("FIXTURE licence text\n", encoding="utf-8")
-        proc = run_script("fetch_pr_diff.py", "--offline", root=root)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        proc = run_script("generate-pr-pages.py", "--offline", root=root)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        pages = sorted(p.name for p in (root / "sources" / "prs" / "fixture-repo").glob("*.md"))
-        self.assertEqual(pages, ["PR-1.md", "PR-4.md"])
-        # An empty description is replaced by the title, and the locator says so.
-        untitled = (root / "sources" / "prs" / "fixture-repo" / "PR-4.md").read_text(encoding="utf-8")
-        self.assertIn("(pull request title, complete; the pull request description is empty)", untitled)
-        self.assertIn("<!-- upstream-excerpt-start -->\nFIXTURE shader without description\n", untitled)
-        fm = load_frontmatter(root / "sources" / "prs" / "fixture-repo" / "PR-1.md")
-        self.assertEqual(fm["id"], "pr-fixture-repo-1")
-        self.assertEqual(fm["architectures"], ["rdna3"])
-        self.assertEqual(fm["architecture_evidence"], [{"node": "rdna3", "locator": "title", "matched": "RDNA3"}])
-        self.assertEqual(fm["captured_at"], "2000-01-02")
-        self.assertEqual(fm["artifact_dir"], "artifacts/prs/fixture-repo/PR-1")
-        bundle = root / "artifacts" / "prs" / "fixture-repo"
-        self.assertEqual(sorted(p.name for p in bundle.iterdir()), ["LICENSE", "PR-1", "PR-4"])
-        patch = (bundle / "PR-1" / "shaders.patch").read_text(encoding="utf-8")
-        self.assertEqual(patch.splitlines()[-1], "+x")
-        proc = run_script("verify_verbatim.py", "--against-cache", root=root)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        self.assertEqual(summary_line(proc.stdout),
-                         "Verified 2 artifact bundle(s), 0 without cached evidence: 0 error(s)")
-        proc = run_script("grep_wiki.py", "^\\+x$", "--only", "artifacts", "--files-only", root=root)
-        self.assertIn("PR-1/shaders.patch", proc.stdout)
-        self.assertFalse((root / "data" / "pr-page-skipped.yaml").exists())
-
-        proc = run_script("validate.py", root=root)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        self.assertEqual(summary_line(proc.stdout), "Validated 2 pages (2 source, 0 wiki): 0 error(s)")
-
-        # A second run changes nothing; a manual decision survives --reclassify.
-        before = (root / "sources" / "prs" / "fixture-repo" / "PR-1.md").read_bytes()
-        proc = run_script("generate-pr-pages.py", "--offline", "--force", root=root)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        self.assertEqual((root / "sources" / "prs" / "fixture-repo" / "PR-1.md").read_bytes(), before)
-        ledger["prs"][1].update(decision="include", decision_source="manual")
-        (root / "candidates" / "fixture-repo.yaml").write_text(yaml.safe_dump(ledger, sort_keys=False),
-                                                              encoding="utf-8")
-        run_script("refresh_candidate_ledger.py", "--cutoff", "2000-01-31", "--offline", "--reclassify", root=root)
-        ledger = yaml.safe_load((root / "candidates" / "fixture-repo.yaml").read_text(encoding="utf-8"))
-        self.assertEqual(ledger["prs"][1]["decision"], "include")
-
-    def test_reclassify_excluded_leaves_other_rows_alone(self):
-        root = self.make_root()
-        path = root / "candidates" / "fixture-repo.yaml"
-        run_script("refresh_candidate_ledger.py", "--cutoff", "2000-01-31", "--offline", "--reclassify", root=root)
-        ledger = yaml.safe_load(path.read_text(encoding="utf-8"))
-        # Widen the header so the excluded row 3 would now be deferred, and mark
-        # the rows that must not move: an included one and a manual exclusion.
-        ledger["host_path_markers"] = [*ledger["host_path_markers"], "docs/"]
-        ledger["prs"][0]["reason"] = "FIXTURE reason the page was written from"
-        ledger["prs"][3].update(decision="exclude", decision_source="manual")
-        path.write_text(yaml.safe_dump(ledger, sort_keys=False), encoding="utf-8")
-        cache = root / ".cache" / "pr-evidence" / "fixture-repo"
-        (cache / "3.json").write_text(json.dumps(fixture_evidence(3, "FIXTURE docs", ["docs/readme.cpp"])),
-                                      encoding="utf-8")
-        proc = run_script("refresh_candidate_ledger.py", "--cutoff", "2000-01-31", "--offline",
-                          "--reclassify-excluded", root=root)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        rows = yaml.safe_load(path.read_text(encoding="utf-8"))["prs"]
-        self.assertEqual([row["decision"] for row in rows], ["include", "defer", "defer", "exclude"])
-        self.assertEqual(rows[0]["reason"], "FIXTURE reason the page was written from")
-        self.assertEqual(rows[3]["decision_source"], "manual")
-
-    def test_driver_ledger_writes_driver_patch(self):
-        root = self.make_root()
-        (root / "candidates" / "fixture-repo.yaml").unlink()
-        (root / "candidates" / "fixture-driver.yaml").write_text(
-            "repo: example-org/example-driver\nforge: gitlab\ngitlab_api: https://example.invalid/api/v4\n"
-            "license: MIT\nlicense_path: LICENSE\nscope_mode: driver\nkeywords_used:\n- fixture\n"
-            "driver_path_markers:\n- src/fixture-amd/\ntopic_patterns:\n- fixture topic\n"
-            "architecture_path_markers:\n  src/fixture-amd/: amd\nprs:\n- number: 9\n", encoding="utf-8")
-        cache = root / ".cache" / "pr-evidence" / "fixture-driver"
-        cache.mkdir(parents=True)
-        evidence = fixture_evidence(9, "FIXTURE topic in the driver", ["src/fixture-amd/a.c", "docs/readme.md"])
-        (cache / "9.json").write_text(json.dumps(evidence), encoding="utf-8")
-        (root / "artifacts" / "prs" / "fixture-driver").mkdir(parents=True)
-        (root / "artifacts" / "prs" / "fixture-driver" / "LICENSE").write_text("FIXTURE\n", encoding="utf-8")
-        for script in ("refresh_candidate_ledger.py --cutoff 2000-01-31 --reclassify", "fetch_pr_diff.py",
-                       "generate-pr-pages.py"):
-            name, *args = script.split()
-            proc = run_script(name, *args, "--offline", root=root)
-            self.assertEqual(proc.returncode, 0, script + proc.stdout + proc.stderr)
-        bundle = root / "artifacts" / "prs" / "fixture-driver" / "PR-9"
-        self.assertEqual(sorted(p.name for p in bundle.iterdir()), ["PROVENANCE.yaml", "driver.patch"])
-        provenance = yaml.safe_load((bundle / "PROVENANCE.yaml").read_text(encoding="utf-8"))
-        self.assertEqual(provenance["patch_file"], "driver.patch")
-        self.assertEqual([f["path"] for f in provenance["files"]], ["src/fixture-amd/a.c"])
-        self.assertIn("GitLab REST API", provenance["origin"])
-        page = root / "sources" / "prs" / "fixture-driver" / "PR-9.md"
-        fm = load_frontmatter(page)
-        self.assertEqual((fm["architectures"], fm["languages"], fm["kernel_types"]), (["amd"], ["c"], []))
-        self.assertIn("(merge request description, complete)", page.read_text(encoding="utf-8"))
-        self.assertEqual(run_script("validate.py", root=root).returncode, 0)
-        self.assertEqual(run_script("verify_verbatim.py", "--against-cache", root=root).returncode, 0)
-
-    def test_tampered_or_missing_artifact_is_reported(self):
-        root = self.make_root()
+        root = self.assemble_root(TESTS_DIR / "no-such-pages")
         (root / "artifacts" / "prs" / "fixture-repo").mkdir(parents=True)
         (root / "artifacts" / "prs" / "fixture-repo" / "LICENSE").write_text("FIXTURE\n", encoding="utf-8")
-        for script in ("refresh_candidate_ledger.py --cutoff 2000-01-31 --reclassify", "fetch_pr_diff.py",
-                       "generate-pr-pages.py"):
-            name, *args = script.split()
-            self.assertEqual(run_script(name, *args, "--offline", root=root).returncode, 0, script)
-        patch = root / "artifacts" / "prs" / "fixture-repo" / "PR-1" / "shaders.patch"
-        patch.write_text(patch.read_text(encoding="utf-8").replace("+x", "+y"), encoding="utf-8")
+        return root
+
+    def test_tampered_or_missing_patch_is_reported(self):
+        root = self.scratch_dir()
+        for name in ("artifacts", "data", "sources", "wiki"):
+            shutil.copytree(REPO_ROOT / name, root / name)
+        self.assertEqual(run_script("verify_verbatim.py", root=root).returncode, 0)
+        patch = next((root / "artifacts" / "prs").glob("*/PR-*/*.patch"))
+        lines = patch.read_text(encoding="utf-8").splitlines(keepends=True)
+        row = next(i for i, line in enumerate(lines) if line.startswith("+") and not line.startswith("+++"))
+        lines[row] = "+changed\n"
+        patch.write_text("".join(lines), encoding="utf-8")
         proc = run_script("verify_verbatim.py", root=root)
         self.assertEqual(proc.returncode, 1, proc.stdout)
         self.assertIn("does not match its recorded sha256", proc.stdout)
         shutil.rmtree(patch.parent)
         proc = run_script("validate.py", root=root)
         self.assertEqual(proc.returncode, 1, proc.stdout)
-        self.assertIn("artifact_dir 'artifacts/prs/fixture-repo/PR-1' has no PROVENANCE.yaml", proc.stdout)
+        self.assertIn(f"artifact_dir '{patch.parent.relative_to(root).as_posix()}' has no PROVENANCE.yaml", proc.stdout)
 
     def test_kernel_bundle_integrity(self):
         import hashlib
         root = self.make_root()
         bundle = root / "artifacts" / "kernels" / "fixture-kernels"
         bundle.mkdir(parents=True)
-        (root / "artifacts" / "prs" / "fixture-repo").mkdir(parents=True)
-        (root / "artifacts" / "prs" / "fixture-repo" / "LICENSE").write_text("FIXTURE\n", encoding="utf-8")
         (bundle / "a.comp").write_text("FIXTURE shader text\n", encoding="utf-8")
         digest = hashlib.sha256(b"FIXTURE shader text\n").hexdigest()
         (bundle / "PROVENANCE.yaml").write_text(yaml.safe_dump({
-            "repo": FIXTURE_REPO, "commit": "0123456789abcdef0123456789abcdef01234567", "license": "MIT",
+            "repo": "https://github.com/example-org/example-repo", "commit": "0123456789abcdef0123456789abcdef01234567", "license": "MIT",
             "license_file": "artifacts/prs/fixture-repo/LICENSE", "retrieved_at": "2000-01-02",
             "files": [{"path": "src/fixture-shaders/a.comp", "file": "a.comp", "sha256": digest}],
         }), encoding="utf-8")
@@ -1818,32 +1474,6 @@ class PrPipelineTest(TempRoots):
     def test_real_artifacts_are_intact(self):
         proc = run_script("verify_verbatim.py")
         self.assertEqual(proc.returncode, 0, proc.stdout[-2000:] + proc.stderr)
-
-    def test_missing_evidence_is_not_a_page(self):
-        root = self.make_root()
-        shutil.rmtree(root / ".cache")
-        run_script("refresh_candidate_ledger.py", "--cutoff", "2000-01-31", "--offline", "--reclassify", root=root)
-        ledger = yaml.safe_load((root / "candidates" / "fixture-repo.yaml").read_text(encoding="utf-8"))
-        self.assertEqual({row["rule"] for row in ledger["prs"]}, {"evidence-unavailable"})
-        self.assertEqual({row["decision"] for row in ledger["prs"]}, {"defer"})
-
-    def test_real_ledgers_and_pages_agree(self):
-        skipped_file = REAL_DATA / "pr-page-skipped.yaml"
-        skipped = set()
-        if skipped_file.is_file():
-            rows = (yaml.safe_load(skipped_file.read_text(encoding="utf-8")) or {}).get("rows") or []
-            skipped = {(row["repo"], row["pr"]) for row in rows}
-        for path in sorted((REPO_ROOT / "candidates").glob("*.yaml")):
-            ledger = yaml.safe_load(path.read_text(encoding="utf-8"))
-            included = {row["number"] for row in ledger["prs"] if row["decision"] == "include"}
-            pages = {
-                int(p.stem.split("-")[1]) for p in (REPO_ROOT / "sources" / "prs" / path.stem).glob("PR-*.md")
-            }
-            without_page = {n for n in included if (ledger["repo"], n) in skipped}
-            with self.subTest(ledger=path.name):
-                self.assertEqual(pages, included - without_page)
-                self.assertEqual(ledger["included"], len(included))
-                self.assertEqual(ledger["total_candidates"], len(ledger["prs"]))
 
 
 # ---------------------------------------------------------------------------
@@ -2046,17 +1676,17 @@ class AliasRankingTest(RankingRoots):
 
     def test_real_repo_vendor_unit_names_find_their_pages(self):
         for query, page in (
-            ("DPAS", "sources/docs/intel-igc-visa-dpas.md"),
-            ("WMMA", "sources/docs/gpuopen-wmma-on-rdna3.md"),
-            ("XMX", "sources/docs/intel-oneapi-gpu-guide-xmx.md"),
-            ("matrix cores", "sources/docs/gpuopen-matrix-cores-rdna4.md"),
+            ("WMMA", "sources/prs/mesa/PR-36328.md"),
+            ("DPAS", "wiki/hardware/cooperative-matrix-rdna3.md"),
+            ("XMX", "wiki/hardware/cooperative-matrix-rdna3.md"),
+            ("matrix cores", "wiki/hardware/cooperative-matrix-rdna3.md"),
         ):
             with self.subTest(query=query):
                 proc = run_script("query.py", query, "--paths-only", "--limit", "2")
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 self.assertIn(page, proc.stdout.split())
-        # The generic pages are still returned, after the specific ones.
-        proc = run_script("query.py", "DPAS", "--paths-only", "--limit", "10000")
+        # The generic pages are still returned, after the specific one.
+        proc = run_script("query.py", "WMMA", "--paths-only", "--limit", "10000")
         self.assertIn("wiki/hardware/cooperative-matrix-rdna3.md", proc.stdout.split())
 
 

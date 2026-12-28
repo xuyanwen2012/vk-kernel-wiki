@@ -1,5 +1,5 @@
 ## Which included merge requests a release tag contains, by commit id.
-## Written by scripts/check_release_membership.py. A change that entered the
+## Written by scripts/check_release_membership.py, which is at the tag v1. A change that entered the
 ## release by cherry-pick has another commit id and is listed as not contained.
 checks:
 - ledger: mesa
