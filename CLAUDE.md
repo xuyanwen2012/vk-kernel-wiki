@@ -19,6 +19,23 @@ Further rules:
 - Do not edit `scripts/_vendor/` or `third_party/`.
 - Do not edit `queries/` by hand; it is generated. The generated files are committed, and the test suite fails when they are stale.
 
+## Short pages: `chips/`, `lessons/`, `traps/`
+
+The wiki is moving to these pages, starting with the Radeon 780M. They have their own rules:
+
+- `chips/<gpu>.md` is what an agent reads first. `lessons/` holds one design decision per page,
+  including attempts that failed. `traps/` holds mistakes that pass tests.
+- A page must change a design decision and rest on a measurement or a specification.
+- Start with the advice, then the numbers, then where it does not hold. At most 150 lines.
+- The header has `title`, `gpus`, `tested` (drivers), `date`, `status`, `recheck` and `sources`.
+  `status` is `current`, `recheck`, `rule` (holds on every driver) or `withdrawn`.
+- Sources are files here, or GitHub links that name a commit or a pull request, or Mesa merge requests.
+- Do not copy peak rates. Link to igpu-roofline and name the driver.
+- Describe a kernel instead of using its internal name.
+
+`python3 scripts/check_pages.py` checks them. With `--gpu radeon-780m --driver "RADV Mesa
+26.3.3"` it lists the pages to look at again on that driver.
+
 ## Navigation
 
 ```bash

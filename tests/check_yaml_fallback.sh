@@ -47,13 +47,13 @@ PY
 
 # 2. Every script runs under -S against the real root.
 python3 -S scripts/validate.py >/dev/null
-python3 -S scripts/repo_status.py | grep -q "Corpus counts:"
+python3 -S scripts/repo_status.py | grep "Corpus counts:" >/dev/null
 python3 -S scripts/query.py --tag cooperative-matrix --compact >/dev/null
 python3 -S scripts/grep_wiki.py fixture-pattern-that-matches-nothing --files-only >/dev/null || true
 
 # 3. Every read path runs under -S against the valid fixture root.
 export VK_KERNEL_WIKI_ROOT="$FIXTURE_ROOT"
-python3 -S scripts/validate.py | grep -q "Validated 10 pages (4 source, 6 wiki): 0 error(s)"
+python3 -S scripts/validate.py | grep "Validated 10 pages (4 source, 6 wiki): 0 error(s)" >/dev/null
 
 query_output="$(python3 -S scripts/query.py --tag coopmat --type kernel --compact)"
 grep -q "kernel-fixture-linear" <<<"$query_output"
@@ -64,6 +64,6 @@ grep -q "id: kernel-fixture-linear" <<<"$page_output"
 grep_output="$(python3 -S scripts/grep_wiki.py fixture_value --files-only)"
 grep -q "wiki/kernels/fixture-kernel.md" <<<"$grep_output"
 
-python3 -S scripts/repo_status.py | grep -q "Indexed source/wiki pages: 10"
+python3 -S scripts/repo_status.py | grep "Indexed source/wiki pages: 10" >/dev/null
 
 echo "OK: wiki scripts work without host PyYAML"
