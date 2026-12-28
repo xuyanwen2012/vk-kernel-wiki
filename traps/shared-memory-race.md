@@ -6,7 +6,7 @@ date: 2026-10-09
 status: rule
 recheck: Not needed. The rule comes from the Vulkan memory model.
 sources:
-  - wiki/patterns/invalid-usage-that-passes-tests.md
+  - sources/measurements/b580-fused-port.md
   - sources/docs/vk-spec-memory-model.md
   - sources/docs/glsl-spec-spirv-barrier-mapping.md
   - sources/measurements/rx7600-fused-attention.md

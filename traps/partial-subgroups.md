@@ -6,7 +6,8 @@ date: 2026-10-10
 status: rule
 recheck: Not needed. The rule comes from the Vulkan specification.
 sources:
-  - wiki/patterns/invalid-usage-that-passes-tests.md
+  - sources/measurements/b580-fused-port.md
+  - sources/docs/vvl-cooperative-matrix-checks.md
   - sources/docs/vk-spec-spirvenv-cooperative-matrix-subgroups.md
   - sources/docs/vk-spec-pipeline-shader-stage-subgroup-flags.md
 ---

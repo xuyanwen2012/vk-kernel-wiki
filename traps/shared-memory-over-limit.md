@@ -6,7 +6,7 @@ date: 2026-10-08
 status: rule
 recheck: Read maxComputeSharedMemorySize on every target driver.
 sources:
-  - wiki/patterns/invalid-usage-that-passes-tests.md
+  - sources/docs/vvl-subgroup-size-and-shared-memory-checks.md
   - sources/docs/vk-spec-limits-compute-subgroup-coopmat.md
   - sources/measurements/7900xtx-fused-attention.md
 ---

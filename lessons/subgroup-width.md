@@ -9,7 +9,7 @@ sources:
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/XE2-WMMA-LESSONS.md#L46-L50
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/XE2-WMMA-LESSONS.md#L56-L63
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/XE2-WMMA-LESSONS.md#L103-L108
-  - wiki/migration/rdna3-to-xe2.md
+  - sources/measurements/b580-fused-port.md
 ---
 
 # Use subgroups of 16 on Xe2
@@ -34,7 +34,7 @@ the space.
 |---|---|
 | 4w, 16 multiplies | about 200 spills, 4 to 5 TFLOP/s |
 | 8da4w, 8 multiplies | 134 to 227 spills |
-| Attention, one subgroup holding everything | 1114 to 1250 spills; splitting it over several subgroups gave none |
+| Attention, one subgroup holding everything | 1114 to 1250 spills; [splitting it](split-over-subgroups.md) gave none |
 
 8da4w stays at 4 multiplies because it keeps an int32 and an fp32 accumulator.
 

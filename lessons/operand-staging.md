@@ -12,6 +12,7 @@ sources:
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/4070TI-WMMA-LESSONS.md#L71-L97
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/JETSON-WMMA-LESSONS.md#L158-L162
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/JETSON-WMMA-LESSONS.md#L186-L195
+  - sources/measurements/780m-sdpa-port.md
 ---
 
 # How to read operands and write them to shared memory
@@ -36,6 +37,11 @@ no bank conflicts on Xe2, so there it only wastes space.
 
 **What did not help on Xe2.** Wider stores of the 8da4w activations cost 12% to 49%: fewer
 invocations then load, and each waits longer.
+
+**Do not take the stride of `coopMatStore` from a uniform buffer.** One compiler then wrote about
+3500 to 5800 wrong elements per test case, without an error message. With a constant stride there
+were none. The note in the kernel does not say which compiler or GPU, so treat it as possible
+everywhere. Use a specialization constant.
 
 **What the RTX 4070 Ti SUPER spends** in the 8da4w kernel, 301 µs in all, by removing one stage at a time:
 

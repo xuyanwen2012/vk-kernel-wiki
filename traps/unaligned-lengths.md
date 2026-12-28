@@ -8,7 +8,8 @@ recheck: Test it for every new tile size.
 sources:
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/WMMA-STUDY-TAKEAWAYS.md#L122-L132
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/4070TI-WMMA-LESSONS.md#L159-L168
-  - wiki/patterns/unaligned-m-fallback.md
+  - sources/measurements/780m-4w-bootstrap.md
+  - sources/measurements/780m-8da4w-port.md
 ---
 
 # Prompt lengths that are not a multiple of the tile
@@ -29,5 +30,6 @@ pipeline creation. A gain measured at 2048 does not hold for real prompts.
 
 - Use non-zero zero points in the test data. They were all zero, which hid the bug above.
 - Record which kernel was dispatched. A fallback also passes a correctness test.
-- Identify the kernel by its SPIR-V hash. A check for "coopmat" in the name once
-  [rejected a correct kernel](../wiki/patterns/coopmat-name-check-false-failure.md).
+- Identify the kernel by its SPIR-V hash, not by its name. A test that looked for "coopmat" in
+  the name once reported failure for a matrix kernel whose output was correct. The name of a
+  real fallback gave the same message, so read which kernel ran.

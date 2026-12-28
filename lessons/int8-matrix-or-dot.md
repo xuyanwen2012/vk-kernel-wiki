@@ -10,6 +10,8 @@ sources:
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/780M-WMMA-LESSONS.md#L24-L28
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/DISPATCH.md#L91-L92
   - https://github.com/xuyanwen2012/igpu-roofline/pull/16
+  - sources/measurements/780m-e2e-prefill.md
+  - sources/measurements/780m-fused-attention.md
 ---
 
 # Is an int8 matrix kernel worth writing
@@ -30,5 +32,9 @@ A matrix kernel can still win on the 780M, because it needs fewer instructions a
 arithmetic. The 8da4w kernel ran 1.34x as fast as the tiled kernel (1.19 to 1.42) with 3D
 textures. The 4w kernel gained 5.77x; there the peak of fp16 matrices is 1.8x that of fp16
 multiply-adds.
+
+**8da4w is not faster than 4w here.** On Llama 8B the 8da4w matrix kernel was 6.8% slower than the
+4w one, and quantizing the activations cost another 166 ms per prefill of 2048 tokens. After more tuning 8da4w was still slightly behind on
+all three Llama models.
 
 So on this GPU, look first at data movement and at the instructions around the products.

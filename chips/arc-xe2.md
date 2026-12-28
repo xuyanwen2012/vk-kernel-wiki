@@ -45,7 +45,7 @@ gains on one card were small on the other.
 | Matrix multiplies per loaded tile | 8 for 4w, 4 for 8da4w; more spills | [operand-reuse](../lessons/operand-reuse.md) |
 | Reading and staging operands | A with `imageLoad`, weights with `texelFetch` | [operand-staging](../lessons/operand-staging.md) |
 | int8 matrix or int8 dot product | matrix | [int8-matrix-or-dot](../lessons/int8-matrix-or-dot.md) |
-| Attention | one fused kernel, split over 4 or 8 subgroups | [fused-attention](../lessons/fused-attention.md) |
+| Attention | one fused kernel, split over 4 or 8 subgroups | [fused-attention](../lessons/fused-attention.md), [split-over-subgroups](../lessons/split-over-subgroups.md) |
 
 Best known linear kernels, all with subgroups of 16:
 

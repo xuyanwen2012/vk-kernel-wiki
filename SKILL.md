@@ -12,7 +12,7 @@ allowed-tools: "Bash Read Grep Glob"
 `chips/jetson-orin.md`. Each is short and
 links to `lessons/` (one design decision each, with failed attempts) and `traps/` (mistakes
 that pass tests). Use the rest of this wiki only to check evidence or for other GPUs. When
-these pages and an older page under `wiki/` disagree, follow the newer date.
+these pages and an older page under `wiki/` disagree, follow these pages.
 
 Query a structured, cross-referenced knowledge base about optimizing Vulkan GLSL compute-shader kernels for ML inference across GPU vendors. Run `python3 scripts/repo_status.py` for current corpus counts.
 

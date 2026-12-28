@@ -9,7 +9,9 @@ sources:
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/COOPMAT-SHAPES.md#L43-L63
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/780M-WMMA-LESSONS.md
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/DISPATCH.md#L89-L100
-  - wiki/hardware/radeon-780m.md
+  - sources/measurements/780m-vulkaninfo.md
+  - sources/measurements/780m-e2e-prefill.md
+  - sources/measurements/780m-fused-attention.md
 ---
 
 # Radeon 780M, read this first
@@ -49,9 +51,25 @@ Query these again on the driver you target. They were read on Mesa 25.2.7.
 | Layout of B in shared memory | rows of K, as is | [b-operand-layout](../lessons/b-operand-layout.md) |
 | int8 matrix or int8 dot product | expect a small gain from matrices | [int8-matrix-or-dot](../lessons/int8-matrix-or-dot.md) |
 | Attention | one fused kernel | [fused-attention](../lessons/fused-attention.md) |
+| Separate attention kernels | skip the masked half | [masked-attention](../lessons/masked-attention.md) |
 
-Best known 4w linear kernel: 128x128 output tile, 32 of K per step, 4x2 subgroups of 32,
+Best general 4w linear kernel: 128x128 output tile, 32 of K per step, 4x2 subgroups of 32,
 fp32 accumulator. On Mesa 25.2.7 it ran at 9.7 to 10.8 TFLOP/s with 3D-texture input.
+
+Best general 8da4w linear kernel: 128x64 output tile, 32 of K per step, 4x2 subgroups of 32. Each
+group of weights sums in int32, then adds to an fp32 total. Averaged over a model it ran at 9.641
+to 9.954 TOP/s.
+
+Prefill of 2048 tokens to beat, in tokens/s, Mesa 25.2.7. The first row of each scheme is from
+2026-09-28, the second from 2026-10-09 with the fused attention kernel and linear tiles chosen for
+each layer shape:
+
+| | Llama 1B | 3B | 8B |
+|---|---:|---:|---:|
+| 4w, upstream kernels | 1211.83 | 425.073 | 198.008 |
+| 4w, our best | 3835.21 | 1457.65 | 639.00 |
+| 8da4w, upstream kernels | 1635.78 | 564.654 | 282.055 |
+| 8da4w, our best | 3757.80 | 1414.36 | 628.41 |
 
 To find what limits a kernel, read [finding-the-bottleneck](../lessons/finding-the-bottleneck.md).
 Before you use bfloat16, convert a matrix between uses or change the Mesa version, read
