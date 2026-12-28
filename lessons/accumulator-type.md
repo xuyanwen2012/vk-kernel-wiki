@@ -28,6 +28,10 @@ the same rate. GeForce Ada: fp16 inside a group, then add each group to an fp32 
 matrix multiplies to repack the fp16 accumulator. fp32 also needed fewer registers: 192 or
 160 instead of 224.
 
+It also beat a tile made for one model: on the Llama 3B shapes the general fp32 tile reached
+10.8 TFLOP/s and the special fp16 tile 8.2, so the special one was removed
+([source](https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/780M-WMMA-LESSONS.md#L71)).
+
 **What may have changed.** The compiler does this differently on Mesa 26.3.3, where the fp16
 to fp32 peak rose from 14.8 to 16.1 TFLOP/s. No fp16 to fp16 peak is published for it yet, and
 the kernel was not timed again, so the speed reason may be gone. Accuracy is a separate reason.

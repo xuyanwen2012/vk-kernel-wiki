@@ -29,7 +29,7 @@ The wiki is moving to these pages, starting with the Radeon 780M. They have thei
 - Start with the advice, then the numbers, then where it does not hold. At most 150 lines.
 - The header has `title`, `gpus`, `tested` (drivers), `date`, `status`, `recheck` and `sources`.
   `status` is `current`, `recheck`, `rule` (holds on every driver) or `withdrawn`.
-- Sources are files here, or GitHub links that name a commit or a pull request.
+- Sources are files here, or GitHub links that name a commit or a pull request, or Mesa merge requests.
 - Do not copy peak rates. Link to igpu-roofline and name the driver.
 - Describe a kernel instead of using its internal name.
 

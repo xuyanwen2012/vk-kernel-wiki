@@ -53,6 +53,10 @@ Query these again on the driver you target. They were read on Mesa 25.2.7.
 Best known 4w linear kernel: 128x128 output tile, 32 of K per step, 4x2 subgroups of 32,
 fp32 accumulator. On Mesa 25.2.7 it ran at 9.7 to 10.8 TFLOP/s with 3D-texture input.
 
+To find what limits a kernel, read [finding-the-bottleneck](../lessons/finding-the-bottleneck.md).
+Before you use bfloat16, convert a matrix between uses or change the Mesa version, read
+[upstream-rdna3-changes](../lessons/upstream-rdna3-changes.md).
+
 ## Before you submit
 
 Read every page in `traps/`. Each is a mistake that passed our tests:
