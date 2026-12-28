@@ -4,7 +4,7 @@
 > Built for retrieval by LLM agents. See [CLAUDE.md](CLAUDE.md) for schema and authoring rules.
 > This repository is a Claude Code skill; see [SKILL.md](SKILL.md).
 
-**Designing a kernel? Start at [chips/radeon-780m.md](chips/radeon-780m.md).** Run `python3 scripts/repo_status.py` for page counts. Pages removed so far are at the tag `v1`.
+**Designing a kernel? Start at the page of your GPU:** [Radeon 780M](chips/radeon-780m.md), [Arc B580 and B70](chips/arc-xe2.md), [RTX 4070 Ti SUPER](chips/rtx-4070-ti-super.md). Run `python3 scripts/repo_status.py` for page counts. Pages removed so far are at the tag `v1`.
 
 ## Query Tools
 
