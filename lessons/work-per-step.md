@@ -1,8 +1,8 @@
 ---
 title: How much work to put between two barriers
-gpus: [rtx-4070-ti-super, arc-b580]
-tested: ["NVIDIA 615.71.09", "ANV Mesa 26.2.3"]
-date: 2026-09-26
+gpus: [rtx-4070-ti-super, jetson-orin, arc-b580]
+tested: ["NVIDIA 615.71.09", "NVIDIA 595.78", "ANV Mesa 26.2.3"]
+date: 2026-09-27
 status: current
 recheck: Repeat the ablation of the 8da4w kernel if the driver changes the cost of staging.
 sources:
@@ -10,6 +10,7 @@ sources:
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/4070TI-WMMA-LESSONS.md#L89-L97
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/4070TI-WMMA-LESSONS.md#L99-L119
   - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/XE2-WMMA-LESSONS.md#L46-L71
+  - https://github.com/xuyanwen2012/igpu-roofline/blob/776b9cfead74a5816d1fbad48e7894c113ed646a/docs/JETSON-WMMA-LESSONS.md#L158-L162
 ---
 
 # How much work to put between two barriers
@@ -30,6 +31,9 @@ and no other unit was full.
 
 The step of 64 went over the 48 KiB limit with textures. Staging the output in the space of A
 solved it: see [occupancy](occupancy.md).
+
+**On the Orin Nano, 8da4w,** the same change gave only 1.076x in one screen. Cheaper staging gave
+2.31x there, so do [that](operand-staging.md) first.
 
 **More is not always better:**
 

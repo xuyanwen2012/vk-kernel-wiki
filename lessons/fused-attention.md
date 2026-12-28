@@ -40,6 +40,8 @@ about 550 MB per layer for a 1B model. The fused kernel never writes it.
 2. Walk the context in blocks: scores, exponentials against the row maximum, sum with V in fp32.
 3. Keep a running maximum and rescale when it rises (one pass). On the 780M this cut kernel
    time by 20 to 27 % against two passes. On the 7900 XTX one pass was slower.
+   On the Orin one pass took 28 % less kernel time at head size 128, but two passes took 17.0 %
+   less at 64. End to end that second gain was within the noise band, so one pass was kept.
 4. Put a real barrier at every exchange: see [the trap](../traps/shared-memory-race.md).
 
 **On Xe2, split the work over several subgroups.** The one-subgroup form ran out of registers

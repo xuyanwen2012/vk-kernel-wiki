@@ -8,7 +8,8 @@ allowed-tools: "Bash Read Grep Glob"
 # vk-kernel-wiki: Vulkan Compute-Shader Kernel Optimization Wiki
 
 **Designing a kernel? Read the page of your GPU first:** `chips/radeon-780m.md`,
-`chips/arc-xe2.md` (Arc B580, Arc Pro B70) or `chips/rtx-4070-ti-super.md`. Each is short and
+`chips/arc-xe2.md` (Arc B580, Arc Pro B70), `chips/rtx-4070-ti-super.md` or
+`chips/jetson-orin.md`. Each is short and
 links to `lessons/` (one design decision each, with failed attempts) and `traps/` (mistakes
 that pass tests). Use the rest of this wiki only to check evidence or for other GPUs. When
 these pages and an older page under `wiki/` disagree, follow the newer date.
