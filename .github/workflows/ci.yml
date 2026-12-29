@@ -1,0 +1,31 @@
+name: CI
+
+# Checks the pages, their sources and the scripts. Nothing here runs a shader: the measurements
+# in this repository were made on real GPUs, and CI does not repeat them.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate the frontmatter
+        run: python3 -S scripts/validate.py
+      - name: Check chips/, lessons/ and traps/
+        run: python3 -S scripts/check_pages.py
+      - name: Compare the artifacts with their recorded sha256
+        run: python3 -S scripts/verify_verbatim.py
+      - name: Tests (these also fail if queries/ is stale)
+        run: bash tests/run_all.sh

@@ -98,6 +98,8 @@ python3 scripts/generate-indices.py
 python3 scripts/repo_status.py
 ```
 
+`bash tests/run_all.sh` runs the tests. CI runs them, `validate.py`, `check_pages.py` and `verify_verbatim.py` on every pull request. It has no GPU and does not repeat a measurement.
+
 ## Scope Rules
 
 - **Kernel-only.** Compute-shader kernel optimization; no model export, graph partitioning or runtime scheduling topics.
